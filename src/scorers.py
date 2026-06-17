@@ -24,11 +24,11 @@ def _aliases(item: dict) -> list[str]:
 
 
 def exact_match_int(response: str, item: dict) -> bool:
-    match = re.search(r"[-+]?\d+", response.strip())
-    if not match:
+    matches = re.findall(r"[-+]?\d+", response.strip())
+    if not matches:
         return False
     try:
-        return int(match.group(0)) == int(item["answer"])
+        return int(matches[-1]) == int(item["answer"])
     except (TypeError, ValueError):
         return False
 

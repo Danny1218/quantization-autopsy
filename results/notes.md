@@ -34,4 +34,6 @@ The original 7B plan requires a 12-24 GB GPU and at least 80 GB free disk. This 
 - Generation smoke passed: `char_manipulation__q4_k_m.jsonl` has 100 lines. Accuracy is 11/100, which must be interpreted against the FP16 run before calling it a finding.
 - Loglik smoke initially failed because llama-cpp-python's `echo=True, logprobs=1` path materialized an `n_ctx x vocab` matrix and hit a 4.64 GiB allocation. The wrapper now computes target-token logprobs directly from `llm.scores`, with loglik probes run at 512 context.
 - Loglik smoke passed after the fix: `winogrande__q4_k_m.jsonl` has 100 lines and scores 70/100.
+- `exact_match_int` now compares the final integer in a response rather than the first integer, so explanatory arithmetic/count responses are not automatically failed because they repeat input numbers.
+- FP16 arithmetic smoke under the corrected scorer is still only 12/100. This may be an uninformative floor probe for the 3B fallback model and must be flagged after the full sweep if the final FP16 row remains below 10-12%.
 - Full evaluation, analysis, and final report are pending.
