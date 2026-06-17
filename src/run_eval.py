@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+from pathlib import Path
+
+from tqdm import tqdm
+
+from src import config
+from src.model_wrapper import QuantModel
+from src.scorers import SCORERS
+
+
+def load_jsonl(path: Path) -> list[dict]:
+    with path.open("r", encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def complete_result_file(path: Path, expected_lines: int = config.N_ITEMS_PER_PROBE) -> bool:
+    if not path.exists():
+        return False
+    with path.open("r", encoding="utf-8") as handle:
+        return sum(1 for line in handle if line.strip()) == expected_lines
+
+
+def run_probe(model: QuantModel, probe_path: Path, quant: str, raw_dir: Path = config.RAW_RESULTS_DIR) -> None:
+    items = load_jsonl(probe_path)
+    out_path = raw_dir / f"{probe_path.stem}__{quant}.jsonl"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    if complete_result_file(out_path, len(items)):
+        print(f"skip complete {out_path}")
+        return
+
+    mode = "a" if out_path.exists() else "w"
+    done_ids = set()
+    if out_path.exists():
+        with out_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.strip():
+                    done_ids.add(json.loads(line)["id"])
+
+    with out_path.open(mode, encoding="utf-8") as handle:
+        for item in tqdm(items, desc=f"{probe_path.stem}/{quant}"):
+            if item["id"] in done_ids:
+                continue
+            if item["type"] == "generate":
+                response = model.generate(item["prompt"], int(item["max_tokens"]))
+                correct = SCORERS[item["scorer"]](response, item)
+            elif item["type"] == "code":
+                response = model.generate(item["prompt"], int(item["max_tokens"]))
+                correct = SCORERS["humaneval_pass1"](response, item)
+            elif item["type"] == "loglik":
+                pred = model.score_choices(item["prompt"], item["choices"])
+                response = str(pred)
+                correct = pred == int(item["answer"])
+            else:
+                raise ValueError(f"unknown item type {item['type']!r}")
+
+            record = {
+                "id": item["id"],
+                "probe": item["probe"],
+                "quant": quant,
+                "correct": bool(correct),
+                "response": response,
+            }
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            handle.flush()
+
+
+def iter_probe_paths(probe: str | None) -> list[Path]:
+    if probe:
+        path = config.PROBES_DIR / f"{probe}.jsonl"
+        if not path.exists():
+            raise FileNotFoundError(path)
+        return [path]
+    return [config.PROBES_DIR / f"{name}.jsonl" for name in config.PROBE_NAMES]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--quant", choices=config.QUANT_LEVELS, required=True)
+    parser.add_argument("--probe", choices=config.PROBE_NAMES)
+    parser.add_argument("--model-name", default=config.MODEL_NAME)
+    parser.add_argument("--ctx-size", type=int, default=config.CTX_SIZE)
+    parser.add_argument("--ngl", type=int, default=config.DEFAULT_N_GPU_LAYERS)
+    parser.add_argument("--raw-dir", type=Path, default=config.RAW_RESULTS_DIR)
+    args = parser.parse_args()
+
+    gguf_path = config.model_path(args.quant, args.model_name)
+    if not gguf_path.exists():
+        raise FileNotFoundError(f"model file not found: {gguf_path}")
+
+    model = QuantModel(gguf_path, ctx_size=args.ctx_size, n_gpu_layers=args.ngl)
+    try:
+        for probe_path in iter_probe_paths(args.probe):
+            run_probe(model, probe_path, args.quant, raw_dir=args.raw_dir)
+    finally:
+        del model
+        gc.collect()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,130 @@
+# Quantization Autopsy
+
+This repo implements the project in `02-quantization-autopsy.md`: build a GGUF quantization ladder, freeze twelve narrow probes, evaluate each quant level deterministically, then produce capability-level degradation tables and plots.
+
+## Hardware Choice
+
+This workspace machine has an NVIDIA GeForce RTX 4060 Laptop GPU with 8 GB VRAM and about 39 GB free on `C:`. That is below the 7B path in the project plan, so the checked-in config uses the smaller fallback model for all phases:
+
+```text
+qwen2.5-3b-instruct
+```
+
+Users with 24 GB VRAM and enough disk can switch `MODEL_NAME` in `src/config.py` to `qwen2.5-7b-instruct`.
+
+## Setup
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
+$env:HF_HOME = "$PWD\hf_cache"
+```
+
+If the CUDA `llama-cpp-python` wheel is unavailable for the local Python version, install the CPU wheel and record the fallback in `results/notes.md`:
+
+```powershell
+python -m pip install llama-cpp-python --prefer-binary
+```
+
+## llama.cpp Binaries
+
+Download the latest Windows CUDA 12 x64 llama.cpp release assets and extract both archives into `tools\llama.cpp\`:
+
+```powershell
+mkdir tools
+# Replace bXXXX with the latest build tag from https://github.com/ggml-org/llama.cpp/releases/latest
+Invoke-WebRequest -Uri "https://github.com/ggml-org/llama.cpp/releases/download/bXXXX/llama-bXXXX-bin-win-cuda-cu12.4-x64.zip" -OutFile "tools\llamacpp.zip"
+Invoke-WebRequest -Uri "https://github.com/ggml-org/llama.cpp/releases/download/bXXXX/cudart-llama-bin-win-cuda-cu12.4-x64.zip" -OutFile "tools\cudart.zip"
+Expand-Archive tools\llamacpp.zip -DestinationPath tools\llama.cpp
+Expand-Archive tools\cudart.zip -DestinationPath tools\llama.cpp
+.\tools\llama.cpp\llama-quantize.exe --help
+```
+
+## Build Probes
+
+```powershell
+python -m src.build_probes
+git add probes
+git commit -m "Freeze probe battery"
+```
+
+Validation:
+
+```powershell
+python -c "import json,pathlib; files=list(pathlib.Path('probes').glob('*.jsonl')); assert len(files)==12; [json.loads(line) for f in files for line in f.open(encoding='utf-8')]; assert all(sum(1 for _ in f.open(encoding='utf-8'))==100 for f in files); print('probe files:', len(files))"
+```
+
+## Build Model Ladder
+
+Download the FP16 GGUF:
+
+```powershell
+huggingface-cli download Qwen/Qwen2.5-3B-Instruct-GGUF qwen2.5-3b-instruct-fp16.gguf --local-dir models
+```
+
+If the FP16 GGUF is unavailable, download HF weights and convert with llama.cpp's `convert_hf_to_gguf.py`.
+
+Quantize sequentially:
+
+```powershell
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q8_0.gguf Q8_0
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q6_k.gguf Q6_K
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q5_k_m.gguf Q5_K_M
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q4_k_m.gguf Q4_K_M
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q3_k_m.gguf Q3_K_M
+.\tools\llama.cpp\llama-quantize.exe models\qwen2.5-3b-instruct-fp16.gguf models\qwen2.5-3b-instruct-q2_k.gguf Q2_K
+```
+
+Sanity run each model:
+
+```powershell
+foreach ($q in "fp16","q8_0","q6_k","q5_k_m","q4_k_m","q3_k_m","q2_k") {
+  .\tools\llama.cpp\llama-cli.exe -m "models\qwen2.5-3b-instruct-$q.gguf" -p "2+2=" -n 8 -ngl 99
+}
+```
+
+## Run Evaluation
+
+Smoke test:
+
+```powershell
+python -m src.run_eval --quant q4_k_m --probe char_manipulation
+python -m src.run_eval --quant q4_k_m --probe winogrande
+```
+
+Full sweep:
+
+```powershell
+foreach ($q in "fp16","q8_0","q6_k","q5_k_m","q4_k_m","q3_k_m","q2_k") {
+  python -m src.run_eval --quant $q
+}
+```
+
+Use partial offload if FP16 does not fit:
+
+```powershell
+python -m src.run_eval --quant fp16 --ngl 24
+```
+
+## Analyze
+
+```powershell
+python -m src.analyze
+```
+
+Expected outputs:
+
+- `results/summary.csv`
+- `results/death_order.csv`
+- `results/fragility_index.csv`
+- `results/plots/degradation_grid.png`
+- `results/plots/retention_overlay.png`
+- `results/plots/death_order_heatmap.png`
+- `results/plots/fragility_bar.png`
+
+## Write Report
+
+After `src.analyze` has produced the CSVs and plots, fill `results/REPORT.md` with the death-order table, plots, statistical notes, limitations, and practical recommendations. Every quantitative claim must trace to `results/summary.csv` or another generated CSV.
