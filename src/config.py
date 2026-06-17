@@ -45,7 +45,10 @@ HF_MODEL_REPOS = {
 SEED = 42
 N_ITEMS_PER_PROBE = 100
 CTX_SIZE = 8192
+LOGLIK_CTX_SIZE = 512
 DEFAULT_N_GPU_LAYERS = -1
+
+LOGLIK_PROBES = {"logical_deduction", "winogrande", "blimp_grammar", "mmlu_subset"}
 
 PROBE_NAMES = [
     "arithmetic",

@@ -4,6 +4,7 @@ import argparse
 import gc
 import json
 from pathlib import Path
+from collections import defaultdict
 
 from tqdm import tqdm
 
@@ -24,9 +25,30 @@ def complete_result_file(path: Path, expected_lines: int = config.N_ITEMS_PER_PR
         return sum(1 for line in handle if line.strip()) == expected_lines
 
 
+def result_path(probe_path: Path, quant: str, raw_dir: Path) -> Path:
+    return raw_dir / f"{probe_path.stem}__{quant}.jsonl"
+
+
+def probe_complete(probe_path: Path, quant: str, raw_dir: Path) -> bool:
+    out_path = result_path(probe_path, quant, raw_dir)
+    if not out_path.exists():
+        return False
+    return complete_result_file(out_path, len(load_jsonl(probe_path)))
+
+
+def probe_needs_loglik(probe_path: Path) -> bool:
+    return probe_path.stem in config.LOGLIK_PROBES
+
+
+def model_settings_for_probe(probe_path: Path, ctx_size: int, loglik_ctx_size: int) -> tuple[int, bool]:
+    if probe_needs_loglik(probe_path):
+        return min(ctx_size, loglik_ctx_size), True
+    return ctx_size, False
+
+
 def run_probe(model: QuantModel, probe_path: Path, quant: str, raw_dir: Path = config.RAW_RESULTS_DIR) -> None:
     items = load_jsonl(probe_path)
-    out_path = raw_dir / f"{probe_path.stem}__{quant}.jsonl"
+    out_path = result_path(probe_path, quant, raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
     if complete_result_file(out_path, len(items)):
         print(f"skip complete {out_path}")
@@ -83,6 +105,7 @@ def main() -> None:
     parser.add_argument("--probe", choices=config.PROBE_NAMES)
     parser.add_argument("--model-name", default=config.MODEL_NAME)
     parser.add_argument("--ctx-size", type=int, default=config.CTX_SIZE)
+    parser.add_argument("--loglik-ctx-size", type=int, default=config.LOGLIK_CTX_SIZE)
     parser.add_argument("--ngl", type=int, default=config.DEFAULT_N_GPU_LAYERS)
     parser.add_argument("--raw-dir", type=Path, default=config.RAW_RESULTS_DIR)
     args = parser.parse_args()
@@ -91,13 +114,26 @@ def main() -> None:
     if not gguf_path.exists():
         raise FileNotFoundError(f"model file not found: {gguf_path}")
 
-    model = QuantModel(gguf_path, ctx_size=args.ctx_size, n_gpu_layers=args.ngl)
-    try:
-        for probe_path in iter_probe_paths(args.probe):
-            run_probe(model, probe_path, args.quant, raw_dir=args.raw_dir)
-    finally:
-        del model
-        gc.collect()
+    probe_paths = iter_probe_paths(args.probe)
+    pending = [path for path in probe_paths if not probe_complete(path, args.quant, args.raw_dir)]
+    for path in probe_paths:
+        if path not in pending:
+            print(f"skip complete {result_path(path, args.quant, args.raw_dir)}")
+    if not pending:
+        return
+
+    grouped: dict[tuple[int, bool], list[Path]] = defaultdict(list)
+    for probe_path in pending:
+        grouped[model_settings_for_probe(probe_path, args.ctx_size, args.loglik_ctx_size)].append(probe_path)
+
+    for (ctx_size, logits_all), paths in grouped.items():
+        model = QuantModel(gguf_path, ctx_size=ctx_size, n_gpu_layers=args.ngl, logits_all=logits_all)
+        try:
+            for probe_path in paths:
+                run_probe(model, probe_path, args.quant, raw_dir=args.raw_dir)
+        finally:
+            del model
+            gc.collect()
 
 
 if __name__ == "__main__":

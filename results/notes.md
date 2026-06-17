@@ -28,5 +28,10 @@ The original 7B plan requires a 12-24 GB GPU and at least 80 GB free disk. This 
 - Embedded probe builders validated locally: arithmetic, instruction_format, needle_haystack, char_manipulation, translation_ende.
 - Frozen probe JSONL files were generated on 2026-06-17 with `python -m src.build_probes`.
 - Probe checkpoint passed: 12 JSONL files, 100 lines each, 1,200 items total, valid JSON, scorer names present, and valid loglik answer indices.
-- GGUF models and quantization ladder have not yet been built.
-- Evaluation, analysis, and final report are pending.
+- GGUF ladder built for `qwen2.5-3b-instruct`: FP16 merged from the official 2-part GGUF, then Q8_0, Q6_K, Q5_K_M, Q4_K_M, Q3_K_M, and Q2_K quantized from the merged FP16 source.
+- CLI sanity loads passed for all 7 GGUFs with `llama-completion.exe`.
+- Python wrapper smoke passed at Q4_K_M with 8192 context and chat template: `What is 2+2?` -> `4`.
+- Generation smoke passed: `char_manipulation__q4_k_m.jsonl` has 100 lines. Accuracy is 11/100, which must be interpreted against the FP16 run before calling it a finding.
+- Loglik smoke initially failed because llama-cpp-python's `echo=True, logprobs=1` path materialized an `n_ctx x vocab` matrix and hit a 4.64 GiB allocation. The wrapper now computes target-token logprobs directly from `llm.scores`, with loglik probes run at 512 context.
+- Loglik smoke passed after the fix: `winogrande__q4_k_m.jsonl` has 100 lines and scores 70/100.
+- Full evaluation, analysis, and final report are pending.
