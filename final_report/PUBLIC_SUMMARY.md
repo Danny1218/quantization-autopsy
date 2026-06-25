@@ -1,5 +1,7 @@
 # Public Summary
 
+GGUF quantization fragility is model-family-specific: Qwen2.5-3B mostly degraded at Q2_K, while SmolLM2 1.7B showed earlier Q4_K_M/Q3_K_M degradation on shared calibrated probes.
+
 ## The problem with average benchmark loss
 
 Quantization is usually discussed as a tradeoff between model size, speed, and average benchmark loss. That is useful, but it can miss the kind of failure that matters in deployment. A model can lose only a small amount on average while a specific capability family becomes unreliable. If the affected capability is central to a product, the average score is a poor guide. This project treats quantization as a capability-fragility problem: which tasks fail first as precision is reduced, and do those failures appear in the same order across model families?

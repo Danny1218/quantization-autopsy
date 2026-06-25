@@ -1,4 +1,4 @@
-# The Quantization Autopsy: Capability Fragility Is Model-Family-Specific
+# GGUF quantization fragility is model-family-specific: Qwen2.5-3B mostly degraded at Q2_K, while SmolLM2 1.7B showed earlier Q4_K_M/Q3_K_M degradation on shared calibrated probes.
 
 ## Abstract / TL;DR
 

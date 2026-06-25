@@ -30,6 +30,10 @@ QUANT_LABELS = {
     "q2_k": "Q2_K",
 }
 QUANT_ORDER = ["q4_k_m", "q3_k_m", "q2_k"]
+PUBLIC_HEADLINE = (
+    "GGUF quantization fragility is model-family-specific: Qwen2.5-3B mostly degraded at Q2_K, "
+    "while SmolLM2 1.7B showed earlier Q4_K_M/Q3_K_M degradation on shared calibrated probes."
+)
 
 
 def require_path(path: Path, label: str) -> Path:
@@ -208,6 +212,8 @@ def build_abstract(qwen_counts: dict[str, int], transfer_counts: dict[str, int],
         [
             "# Abstract",
             "",
+            PUBLIC_HEADLINE,
+            "",
             (
                 "Quantization often gets summarized as an average benchmark loss, but deployment failures "
                 "usually arrive as capability-specific regressions. This project builds a paired, item-level "
@@ -347,6 +353,8 @@ def build_public_summary(
     return "\n".join(
         [
             "# Public Summary",
+            "",
+            PUBLIC_HEADLINE,
             "",
             "## The problem with average benchmark loss",
             "",
@@ -583,7 +591,7 @@ def build_final_report(
 
     return "\n".join(
         [
-            "# The Quantization Autopsy: Capability Fragility Is Model-Family-Specific",
+            f"# {PUBLIC_HEADLINE}",
             "",
             "## Abstract / TL;DR",
             "",

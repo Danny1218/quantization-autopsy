@@ -4,7 +4,9 @@ Quantization Autopsy is a paired, capability-level GGUF quantization fragility b
 
 ## Final Result
 
-The final two-model result is model-family-specific quantization fragility. Qwen2.5-3B showed mostly Q2_K-only degradation in the calibrated v2 targeted run, while SmolLM2 1.7B Instruct showed earlier paired-significant Q4_K_M/Q3_K_M degradation on some shared probes. The practical deployment conclusion is that Q2_K is broadly risky in both tested models, but Q4_K_M/Q3_K_M safety did not transfer cleanly from Qwen2.5-3B to SmolLM2.
+GGUF quantization fragility is model-family-specific: Qwen2.5-3B mostly degraded at Q2_K, while SmolLM2 1.7B showed earlier Q4_K_M/Q3_K_M degradation on shared calibrated probes.
+
+The practical deployment conclusion is that Q2_K is broadly risky in both tested models, but Q4_K_M/Q3_K_M safety did not transfer cleanly from Qwen2.5-3B to SmolLM2.
 
 | model | Q4 degradations | Q3 degradations | Q2 degradations | conclusion |
 | --- | ---: | ---: | ---: | --- |
@@ -213,13 +215,16 @@ To inspect v2 paired failures after a sweep:
 
 Expected outputs:
 
-- `results/summary.csv`
-- `results/death_order.csv`
-- `results/fragility_index.csv`
-- `results/plots/degradation_grid.png`
-- `results/plots/retention_overlay.png`
-- `results/plots/death_order_heatmap.png`
-- `results/plots/fragility_bar.png`
+- `results_v2/summary.csv`
+- `results_v2/paired_significance.csv`
+- `results_v2/death_persistence.csv`
+- `results_v2/fragility_index.csv`
+- `results_v2/REPORT_v2_TARGETED.md`
+- `results_v2/plots/v2_accuracy_grid.png`
+- `results_v2/plots/v2_retention_overlay.png`
+- `results_v2/plots/v2_paired_net_loss_heatmap.png`
+- `results_v2/plots/v2_death_persistence.png`
+- `results_v2/plots/v2_fragility_bar.png`
 
 ## Write Report
 
