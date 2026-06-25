@@ -1,0 +1,11 @@
+probe,fp16_accuracy,fp16_ci_low,fp16_ci_high,baseline_class,recommendation
+arithmetic_easy,0.77,0.69,0.85,target,keep
+arithmetic_multistep,0.19,0.12,0.27,weak_baseline,revise_before_sweep
+blimp_grammar,0.94,0.89,0.98,usable_high,keep
+char_count,0.41,0.31,0.51,usable_low,keep
+char_reverse,0.03,0.0,0.07,floor,drop
+code_humaneval,0.75,0.66,0.83,target,keep
+instruction_format_strict,0.51,0.41,0.61,target,keep
+needle_depth_stress,1.0,1.0,1.0,ceiling,keep_as_catastrophic_failure_probe
+translation_ende_alias,0.42,0.33,0.52,usable_low,keep
+trivia_alias_checked,0.92,0.86,0.97,usable_high,keep

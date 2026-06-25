@@ -51,6 +51,12 @@ def main() -> None:
     fragility = read_required(args.results_dir, "fragility_index.csv")
 
     significant = paired[(paired["significant_q_0_05"] == True) & (paired["direction"] == "degradation")]
+    sig_counts = significant["quant"].value_counts().to_dict()
+    q2_sig = int(sig_counts.get("q2_k", 0))
+    q3_sig = int(sig_counts.get("q3_k_m", 0))
+    q4_sig = int(sig_counts.get("q4_k_m", 0))
+    non_q2_sig = int(len(significant) - q2_sig)
+    mostly_q2_only = q2_sig >= 2 and q4_sig == 0 and non_q2_sig <= max(1, q2_sig // 3)
     target_baselines = calibration[calibration["baseline_class"].isin(["target", "usable_low", "usable_high"])]
     fixed_baselines = int(len(target_baselines))
     total = int(len(calibration))
@@ -59,12 +65,24 @@ def main() -> None:
             {"claim": "probes analyzed", "source_csv": "calibration_report.csv", "value": total},
             {"claim": "usable/target baselines", "source_csv": "calibration_report.csv", "value": fixed_baselines},
             {"claim": "paired significant degradations", "source_csv": "paired_significance.csv", "value": int(len(significant))},
+            {"claim": "q4 paired significant degradations", "source_csv": "paired_significance.csv", "value": q4_sig},
+            {"claim": "q3 paired significant degradations", "source_csv": "paired_significance.csv", "value": q3_sig},
+            {"claim": "q2 paired significant degradations", "source_csv": "paired_significance.csv", "value": q2_sig},
+            {"claim": "mostly q2-only conclusion", "source_csv": "paired_significance.csv", "value": str(mostly_q2_only).lower()},
         ]
     )
     if not significant.empty:
-        top_line = f"{len(significant)} paired significant degradation cells were found across {significant['probe'].nunique()} probes."
+        top_line = (
+            f"{len(significant)} paired significant degradation cells were found across "
+            f"{significant['probe'].nunique()} probes: Q4={q4_sig}, Q3={q3_sig}, Q2={q2_sig}."
+        )
     else:
         top_line = "No paired significant degradation cells were found in the available v2 matrix."
+    conclusion_line = (
+        "Calibrated v2 conclusion: degradation is mostly Q2-only in this 3B targeted run."
+        if mostly_q2_only
+        else "Calibrated v2 conclusion: degradation is not cleanly Q2-only in this targeted run."
+    )
 
     fixed_note = "yes" if fixed_baselines >= 6 else "not yet"
     persistent = persistence[persistence["persistent_paired_death"] != "survives"]
@@ -76,6 +94,7 @@ def main() -> None:
         "## TL;DR",
         "",
         top_line,
+        conclusion_line,
         "",
         "## What Changed From V1",
         "",
@@ -106,6 +125,7 @@ def main() -> None:
         "## Deployment Recommendations",
         "",
         "Use the paired degradation rows as deployment warnings. `survives` means no significant degradation relative to FP16 in the available matrix, not high absolute accuracy.",
+        "For this 3B run, Q4_K_M shows no paired-significant deaths; Q3_K_M has one paired-significant degradation; Q2_K has broad degradation across six capability probes.",
         "",
         "## Whether To Expand To The Full Ladder",
         "",

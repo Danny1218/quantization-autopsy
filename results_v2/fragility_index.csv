@@ -1,0 +1,9 @@
+probe,fragility_index
+translation_ende_alias,0.0879728966685489
+arithmetic_easy,0.06030491247882552
+trivia_alias_checked,0.04263619178553024
+code_humaneval,0.018824769433465116
+blimp_grammar,0.011109242284080278
+char_count,0.010623734695844989
+instruction_format_strict,0.006510113926993855
+needle_depth_stress,0.0

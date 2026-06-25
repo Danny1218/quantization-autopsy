@@ -1,0 +1,11 @@
+probe,first_retention_below_80,first_ci_death,first_paired_degradation,persistent_ci_death,persistent_paired_death,monotonicity_violations,survival_note
+arithmetic_easy,q2_k,q2_k,q2_k,q2_k,q2_k,1,survives means no significant degradation relative to FP16
+arithmetic_multistep,survives,survives,survives,survives,survives,0,survives means no significant degradation relative to FP16
+blimp_grammar,survives,survives,survives,survives,survives,1,survives means no significant degradation relative to FP16
+char_count,q2_k,survives,q2_k,survives,q2_k,1,survives means no significant degradation relative to FP16
+char_reverse,survives,survives,survives,survives,survives,0,survives means no significant degradation relative to FP16
+code_humaneval,q2_k,q2_k,q2_k,q2_k,q2_k,0,survives means no significant degradation relative to FP16
+instruction_format_strict,q2_k,survives,q2_k,survives,q2_k,1,survives means no significant degradation relative to FP16
+needle_depth_stress,survives,survives,survives,survives,survives,0,survives means no significant degradation relative to FP16
+translation_ende_alias,q2_k,q2_k,q2_k,q2_k,q2_k,1,survives means no significant degradation relative to FP16
+trivia_alias_checked,q2_k,q2_k,q3_k_m,q2_k,q3_k_m,0,survives means no significant degradation relative to FP16
