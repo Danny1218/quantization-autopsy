@@ -191,3 +191,49 @@ python -m src.run_sweep
 python -m src.analyze
 python -m src.verify_report_claims
 ```
+
+## Cross-model transfer validation
+
+The Qwen2.5-3B run in `results_v2/` is the frozen primary v2 run. Cross-model validation writes separate transfer outputs under `results_transfer\{model_key}\` and does not overwrite `results_v2\REPORT_v2_TARGETED.md`, `probes_v2_calibrated\`, or primary raw outputs.
+
+The built-in registry key for the primary model is `qwen2_5_3b`. To add a second local model family, create `models\model_registry.local.json` using the template:
+
+```powershell
+.\.venv\Scripts\python.exe src\model_registry.py --show-template
+```
+
+After editing the local registry, check the resolved GGUF paths:
+
+```powershell
+.\.venv\Scripts\python.exe src\model_registry.py --model-key YOUR_SECOND_MODEL
+```
+
+Dry-run the transfer matrix before any model load:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_transfer_targeted.py --model-key YOUR_SECOND_MODEL --dry-run
+```
+
+Run FP16 calibration first. Continue to lower quant levels only if at least five default transfer probes have usable baselines and the script does not print `DO_NOT_RUN_TRANSFER_SWEEP_YET`:
+
+```powershell
+.\.venv\Scripts\python.exe src\calibrate_transfer.py --model-key YOUR_SECOND_MODEL
+```
+
+After calibration passes, run the targeted transfer sweep one quant at a time:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_transfer_targeted.py --model-key YOUR_SECOND_MODEL --quant q4_k_m
+.\.venv\Scripts\python.exe src\run_transfer_targeted.py --model-key YOUR_SECOND_MODEL --quant q3_k_m
+.\.venv\Scripts\python.exe src\run_transfer_targeted.py --model-key YOUR_SECOND_MODEL --quant q2_k
+.\.venv\Scripts\python.exe src\analyze_transfer.py --model-key YOUR_SECOND_MODEL
+.\.venv\Scripts\python.exe src\compare_transfer.py --model-key YOUR_SECOND_MODEL
+.\.venv\Scripts\python.exe src\write_transfer_report.py --model-key YOUR_SECOND_MODEL
+.\.venv\Scripts\python.exe src\decide_transfer_next_phase.py --model-key YOUR_SECOND_MODEL
+```
+
+Optional long-context control probe:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_transfer_targeted.py --model-key YOUR_SECOND_MODEL --include-controls --dry-run
+```
