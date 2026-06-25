@@ -19,3 +19,9 @@ tools/*.whl
 !results/
 !results/plots/
 !results/notes.md
+
+# Local supervision logs from long sweeps.
+results/sweep.log
+results/sweep_stdout.log
+results/sweep_stderr.log
+results/sweep_times.csv

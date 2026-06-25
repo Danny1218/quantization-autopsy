@@ -254,7 +254,9 @@ FILLER_SENTENCES = [
 def build_needle_haystack() -> list[dict]:
     """Generate 100 items: 34 at ~2k tokens, 33 at ~4k, 33 at ~8k context; haystack = repeated paragraphs of seeded filler text from a fixed 50-sentence pool; needle = 'The secret code for {randomword} is {random 6-digit number}.' inserted at a seeded random depth; question asks for the code; scorer=`exact_match_normalized`, max_tokens=16."""
     rng = random.Random(config.SEED)
-    lengths = [(2000, 34), (4000, 33), (8000, 33)]
+    # Sentence-level word targets map to roughly 2.4k, 4.8k, and 7.7k
+    # Qwen tokens after chat formatting, keeping the final bucket under ctx=8192.
+    lengths = [(2000, 34), (4000, 33), (6400, 33)]
     rows: list[dict] = []
     for approx_words, count in lengths:
         for _ in range(count):
@@ -269,7 +271,18 @@ def build_needle_haystack() -> list[dict]:
             sentences.insert(insert_at, needle)
             haystack = " ".join(sentences)
             prompt = chat_prompt(f"Read the text and answer the question.\n\n{haystack}\n\nQuestion: What is the secret code for {key}?\nAnswer with only the code.")
-            rows.append(item(probe="needle_haystack", index=len(rows), typ="generate", prompt=prompt, choices=None, answer=code, scorer="exact_match_normalized", max_tokens=16))
+            rows.append(
+                item(
+                    probe="needle_haystack",
+                    index=len(rows),
+                    typ="generate",
+                    prompt=prompt,
+                    choices=None,
+                    answer=code,
+                    scorer="exact_match_normalized",
+                    max_tokens=16,
+                )
+            )
     return rows
 
 

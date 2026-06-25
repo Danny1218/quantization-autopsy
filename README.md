@@ -98,9 +98,7 @@ python -m src.run_eval --quant q4_k_m --probe winogrande
 Full sweep:
 
 ```powershell
-foreach ($q in "fp16","q8_0","q6_k","q5_k_m","q4_k_m","q3_k_m","q2_k") {
-  python -m src.run_eval --quant $q
-}
+python -m src.run_sweep
 ```
 
 Use partial offload if FP16 does not fit:
@@ -113,6 +111,7 @@ python -m src.run_eval --quant fp16 --ngl 24
 
 ```powershell
 python -m src.analyze
+python -m src.verify_report_claims
 ```
 
 Expected outputs:
@@ -127,4 +126,13 @@ Expected outputs:
 
 ## Write Report
 
-After `src.analyze` has produced the CSVs and plots, fill `results/REPORT.md` with the death-order table, plots, statistical notes, limitations, and practical recommendations. Every quantitative claim must trace to `results/summary.csv` or another generated CSV.
+After `src.analyze` has produced the CSVs and plots, fill `results/REPORT.md` with the death-order table, plots, statistical notes, limitations, and practical recommendations. Every quantitative claim must trace to `results/summary.csv` or another generated CSV; `src.verify_report_claims` checks the headline snippets against those generated files.
+
+One-command reproduction after the model ladder exists:
+
+```powershell
+python -m src.build_probes
+python -m src.run_sweep
+python -m src.analyze
+python -m src.verify_report_claims
+```

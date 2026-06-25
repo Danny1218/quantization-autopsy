@@ -1,0 +1,13 @@
+probe,death_quant,death_bits,retention_at_death,significant
+arithmetic,q4_k_m,4.85,0.08333333333333334,True
+code_humaneval,q2_k,3.35,0.52,True
+needle_haystack,q2_k,3.35,0.75,True
+translation_ende,q2_k,3.35,0.3902439024390244,True
+trivia_recall,q2_k,3.35,0.36,True
+blimp_grammar,survives,,,False
+char_manipulation,survives,,,False
+instruction_format,survives,,,False
+logical_deduction,survives,,,False
+mmlu_subset,survives,,,False
+multihop,survives,,,False
+winogrande,survives,,,False
