@@ -1,0 +1,8 @@
+probe,primary_fragility_rank,transfer_fragility_rank
+translation_ende_alias,1,1
+arithmetic_easy,2,2
+trivia_alias_checked,3,5
+code_humaneval,4,6
+blimp_grammar,5,3
+char_count,6,7
+instruction_format_strict,7,4

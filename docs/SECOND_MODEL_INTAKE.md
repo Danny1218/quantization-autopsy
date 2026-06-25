@@ -65,6 +65,15 @@ After adding the registry entry, verify local paths without loading a model:
 
 The dry-run should print selected probes, selected quant levels, expected GGUF paths, present/missing model status, and the output directory under `results_transfer/YOUR_SECOND_MODEL/`.
 
+To discover local GGUF ladders before writing a registry entry:
+
+```powershell
+.\.venv\Scripts\python.exe src\discover_gguf_ladders.py --root models
+.\.venv\Scripts\python.exe src\discover_gguf_ladders.py --root models --registry-template
+```
+
+Known registry prefixes, including the frozen Qwen primary model, are skipped by default. Use narrow roots first. Broad directories such as a whole user profile can take a long time to scan.
+
 ## Calibration Command
 
 Run FP16 calibration only:

@@ -1,0 +1,8 @@
+probe,primary_fp16_accuracy,transfer_fp16_accuracy,primary_first_paired_degradation,transfer_first_paired_degradation,primary_persistent_paired_death,transfer_persistent_paired_death,primary_fragility_rank,transfer_fragility_rank,same_first_degradation_level,primary_q2_only_status,transfer_q2_only_status,same_q2_only_status
+arithmetic_easy,0.77,0.48,q2_k,survives,q2_k,survives,2,2,False,True,False,False
+blimp_grammar,0.94,0.9,survives,q4_k_m,survives,survives,5,3,False,False,False,True
+char_count,0.41,0.08,q2_k,survives,q2_k,survives,6,7,False,True,False,False
+code_humaneval,0.75,0.39,q2_k,q2_k,q2_k,q2_k,4,6,True,True,True,True
+instruction_format_strict,0.51,0.44,q2_k,q3_k_m,q2_k,q3_k_m,7,4,False,True,False,False
+translation_ende_alias,0.42,0.21,q2_k,q2_k,q2_k,q2_k,1,1,True,True,True,True
+trivia_alias_checked,0.92,0.8,q3_k_m,q3_k_m,q3_k_m,q3_k_m,3,5,True,False,False,True

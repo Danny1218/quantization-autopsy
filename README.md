@@ -2,6 +2,22 @@
 
 This repo implements the project in `02-quantization-autopsy.md`: build a GGUF quantization ladder, freeze twelve narrow probes, evaluate each quant level deterministically, then produce capability-level degradation tables and plots.
 
+## Final result
+
+The final two-model result is model-family-specific quantization fragility: Qwen2.5-3B showed mostly Q2_K-only degradation in the calibrated v2 targeted run, while SmolLM2 1.7B Instruct showed earlier paired-significant Q4_K_M/Q3_K_M degradation on some shared probes. The public synthesis lives at `final_report/FINAL_REPORT.md`.
+
+Regenerate the final report:
+
+```powershell
+.\.venv\Scripts\python.exe src\write_final_report.py
+```
+
+Check final-report claims:
+
+```powershell
+.\.venv\Scripts\python.exe src\check_final_report_claims.py
+```
+
 ## Hardware Choice
 
 This workspace machine has an NVIDIA GeForce RTX 4060 Laptop GPU with 8 GB VRAM and about 39 GB free on `C:`. That is below the 7B path in the project plan, so the checked-in config uses the smaller fallback model for all phases:

@@ -1,0 +1,13 @@
+claim,expected,actual,source,report_snippet,snippet_present,status
+Qwen v2 paired significant degradation count,7,7,results_v2/paired_significance.csv,Qwen2.5-3B found 7 paired-significant degradation cells,true,PASS
+Qwen Q4 degradation count,0,0,results_v2/paired_significance.csv,"Q4=0, Q3=1, Q2=6",true,PASS
+Qwen Q3 degradation count,1,1,results_v2/paired_significance.csv,"Q4=0, Q3=1, Q2=6",true,PASS
+Qwen Q2 degradation count,6,6,results_v2/paired_significance.csv,"Q4=0, Q3=1, Q2=6",true,PASS
+SmolLM2 paired significant degradation count,7,7,results_transfer/smollm2_1_7b_instruct/paired_significance.csv,SmolLM2 found 7 paired-significant degradation cells,true,PASS
+SmolLM2 Q4 degradation count,1,1,results_transfer/smollm2_1_7b_instruct/paired_significance.csv,"Q4=1, Q3=2, Q2=4",true,PASS
+SmolLM2 Q3 degradation count,2,2,results_transfer/smollm2_1_7b_instruct/paired_significance.csv,"Q4=1, Q3=2, Q2=4",true,PASS
+SmolLM2 Q2 degradation count,4,4,results_transfer/smollm2_1_7b_instruct/paired_significance.csv,"Q4=1, Q3=2, Q2=4",true,PASS
+Qwen Q2-only shared-probe count,5,5,results_transfer/comparison/smollm2_1_7b_instruct/transfer_comparison.csv,shared Q2-only probes dropped from 5 in Qwen2.5-3B to 2 in SmolLM2,true,PASS
+SmolLM2 Q2-only shared-probe count,2,2,results_transfer/comparison/smollm2_1_7b_instruct/transfer_comparison.csv,shared Q2-only probes dropped from 5 in Qwen2.5-3B to 2 in SmolLM2,true,PASS
+SmolLM2 comparison classification,earlier_degradation_in_transfer_model,earlier_degradation_in_transfer_model,results_transfer/comparison/smollm2_1_7b_instruct/REPORT_TRANSFER_COMPARISON.md,earlier_degradation_in_transfer_model,true,PASS
+final conclusion,model-family-specific fragility,model-family-specific fragility,results_transfer/comparison/smollm2_1_7b_instruct/degradation_cell_comparison.csv,model-family-specific fragility,true,PASS

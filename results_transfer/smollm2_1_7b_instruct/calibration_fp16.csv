@@ -1,0 +1,8 @@
+probe,n,fp16_accuracy,ci_low,ci_high,baseline_class,recommendation
+arithmetic_easy,100,0.48,0.38,0.58,usable_low,keep
+blimp_grammar,100,0.9,0.84,0.95,target,keep
+char_count,100,0.08,0.03,0.14,floor,drop
+code_humaneval,100,0.39,0.3,0.49,usable_low,keep
+instruction_format_strict,100,0.44,0.34,0.54,usable_low,keep
+translation_ende_alias,100,0.21,0.13,0.29,weak_baseline,revise_or_exclude
+trivia_alias_checked,100,0.8,0.72,0.87,target,keep

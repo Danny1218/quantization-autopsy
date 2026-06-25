@@ -1,0 +1,7 @@
+model,quant,paired_significant_degradations
+primary_v2,q4_k_m,0
+primary_v2,q3_k_m,1
+primary_v2,q2_k,6
+transfer,q4_k_m,1
+transfer,q3_k_m,2
+transfer,q2_k,4

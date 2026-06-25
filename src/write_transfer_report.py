@@ -36,6 +36,42 @@ def q2_pattern_text(cells: pd.DataFrame) -> str:
     return "; ".join(pieces)
 
 
+def model_degradation_counts(cells: pd.DataFrame, model: str) -> dict[str, int]:
+    rows = cells[cells["model"] == model]
+    return {
+        str(row["quant"]): int(row["paired_significant_degradations"])
+        for _, row in rows.iterrows()
+    }
+
+
+def deployment_implication_text(cells: pd.DataFrame, primary_q2_only_count: int, transfer_q2_only_count: int) -> str:
+    transfer_counts = model_degradation_counts(cells, "transfer")
+    q4 = transfer_counts.get("q4_k_m", 0)
+    q3 = transfer_counts.get("q3_k_m", 0)
+    q2 = transfer_counts.get("q2_k", 0)
+    early = q4 + q3
+    if early > 0:
+        return (
+            f"This transfer run contradicts a universal Qwen-derived Q2-only deployment rule: "
+            f"SmolLM2 has {early} paired-significant Q4/Q3 degradation cells "
+            f"(Q4={q4}, Q3={q3}) in addition to Q2={q2}. "
+            f"Only {transfer_q2_only_count} shared probes are Q2-only in SmolLM2 versus "
+            f"{primary_q2_only_count} in Qwen2.5-3B, so current evidence supports a "
+            "model-family-specific fragility result rather than a cross-model rule."
+        )
+    if q2 > 0:
+        return (
+            f"SmolLM2 preserves the mostly-Q2-only deployment pattern: Q4={q4}, Q3={q3}, Q2={q2}, "
+            f"with {transfer_q2_only_count} shared Q2-only probes. Current evidence supports "
+            "Q4_K_M/Q3_K_M as safer local deployment candidates for this transfer family."
+        )
+    return (
+        f"SmolLM2 shows no paired-significant transfer degradation cells at the targeted levels "
+        f"(Q4={q4}, Q3={q3}, Q2={q2}). Current evidence weakens the Qwen-derived fragility rule "
+        "for this smaller family and motivates adding another model family before generalizing."
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-key", required=True)
@@ -79,6 +115,7 @@ def main() -> None:
         f"{cfg.display_name} transfer run has {len(significant)} paired-significant degradation cells. "
         f"Q2-only shared-probe count: primary={primary_q2_only_count}, transfer={transfer_q2_only_count}."
     )
+    deployment_text = deployment_implication_text(cells, primary_q2_only_count, transfer_q2_only_count)
     lines = [
         "# Transfer Run Report",
         "",
@@ -134,7 +171,7 @@ def main() -> None:
         "",
         "## Deployment Implications",
         "",
-        "If Q4/Q3 remain clean and Q2 carries most paired-significant losses, Q4_K_M and Q3_K_M remain the safer deployment candidates for this transfer family. Divergence from the primary v2 ordering should be treated as model-family-specific fragility.",
+        deployment_text,
         "",
         "## Limitations",
         "",
