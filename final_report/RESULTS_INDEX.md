@@ -17,6 +17,8 @@
 - `results_transfer/comparison/smollm2_1_7b_instruct/transfer_comparison.csv` - Shared-probe comparison and Q2-only status source.
 - `results_transfer/comparison/smollm2_1_7b_instruct/degradation_cell_comparison.csv` - Side-by-side degradation counts by quant.
 - `results_transfer/comparison/smollm2_1_7b_instruct/fragility_rank_comparison.csv` - Cross-model fragility rank comparison.
+- `final_report/PUBLIC_SUMMARY.md` - Public/blog-style summary of the final result.
+- `final_report/CLAIMS_AND_CAVEATS.md` - Supported and unsupported claim table.
 - `final_report/CLAIM_CHECK.csv` - Final public-report claim verification table.
 
 Final figures generated from CSVs:

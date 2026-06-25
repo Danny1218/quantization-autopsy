@@ -338,6 +338,188 @@ def build_limitations() -> str:
     )
 
 
+def build_public_summary(
+    qwen_counts: dict[str, int],
+    transfer_counts: dict[str, int],
+    primary_q2_only: int,
+    transfer_q2_only: int,
+) -> str:
+    return "\n".join(
+        [
+            "# Public Summary",
+            "",
+            "## The problem with average benchmark loss",
+            "",
+            (
+                "Quantization is usually discussed as a tradeoff between model size, speed, and average "
+                "benchmark loss. That is useful, but it can miss the kind of failure that matters in "
+                "deployment. A model can lose only a small amount on average while a specific capability "
+                "family becomes unreliable. If the affected capability is central to a product, the average "
+                "score is a poor guide. This project treats quantization as a capability-fragility problem: "
+                "which tasks fail first as precision is reduced, and do those failures appear in the same "
+                "order across model families?"
+            ),
+            "",
+            "## What this project measured",
+            "",
+            (
+                "The benchmark uses paired item-level comparisons. For each probe item, the FP16 model and a "
+                "quantized version answer the same prompt, and the analysis asks whether the quantized model "
+                "loses items that FP16 got right. That pairing matters because it separates capability loss "
+                "from ordinary item difficulty. The final evidence combines a calibrated Qwen2.5-3B targeted "
+                "run with a transfer run on SmolLM2 1.7B Instruct. The probes cover narrow capability "
+                "families such as arithmetic, code, strict instruction following, grammar judgments, "
+                "translation aliases, and trivia aliases. The final matrix focuses on FP16, Q4_K_M, Q3_K_M, "
+                "and Q2_K rather than every possible quantization level. Before a probe can carry a claim, "
+                "the FP16 baseline has to be usable enough that a quantized failure is interpretable. That "
+                "calibration step is part of the benchmark, not an afterthought."
+            ),
+            "",
+            "## The two-model result",
+            "",
+            (
+                f"Qwen2.5-3B showed {sum(qwen_counts.values())} paired-significant degradation cells in the "
+                f"calibrated v2 run: {compact_counts(qwen_counts)}. This is a mostly Q2-only pattern. In "
+                f"contrast, SmolLM2 1.7B showed {sum(transfer_counts.values())} paired-significant degradation "
+                f"cells in the transfer run: {compact_counts(transfer_counts)}. That second result includes "
+                "degradation at Q4_K_M and Q3_K_M, not only at Q2_K. The shared Q2-only probe count dropped "
+                f"from {primary_q2_only} in Qwen2.5-3B to {transfer_q2_only} in SmolLM2. The generated "
+                "`final_report/CLAIM_CHECK.csv` table records these headline numerical claims and points "
+                "back to the source CSV artifacts. The important point is not that SmolLM2 is worse in every "
+                "way. It is that the location of the first paired degradation changed, which is exactly the "
+                "kind of pattern an average score can smooth over."
+            ),
+            "",
+            "## Why the SmolLM2 transfer matters",
+            "",
+            (
+                "The Qwen result alone could have suggested a simple deployment rule: Q4_K_M and Q3_K_M look "
+                "acceptable for the tested targeted capabilities, while Q2_K is where most capability loss "
+                "appears. SmolLM2 makes that rule too broad. It does not merely repeat the Qwen death order. "
+                "Some shared probes degrade earlier, and the comparison report classifies the transfer run as "
+                "`earlier_degradation_in_transfer_model`. That does not prove every model family behaves "
+                "differently. It does show that a Qwen-derived Q2-only rule should not be exported unchanged "
+                "to another family."
+            ),
+            "",
+            "## Practical deployment takeaway",
+            "",
+            (
+                "The safest practical reading is conservative. Q2_K was risky in both tested models, so it "
+                "should receive strong task-specific validation before use. Q4_K_M and Q3_K_M cannot be "
+                "declared universally safe from the Qwen evidence, because SmolLM2 produced paired-significant "
+                "degradation at those levels. For an unknown model, a small calibrated probe suite tied to the "
+                "actual deployment tasks is more informative than assuming a quantization level is safe because "
+                "it survived on a different model family. In deployment terms, the result argues for a quick "
+                "local autopsy before choosing a cheaper quantization: pick representative tasks, verify the "
+                "FP16 baseline, run paired quant comparisons, and look for capability-specific deaths instead "
+                "of relying only on a leaderboard average."
+            ),
+            "",
+            "## Limitations",
+            "",
+            (
+                "This is a two-model exploratory study, not a population-level law. The transfer run uses a "
+                "targeted four-level matrix rather than a full seven-level ladder. The probes are narrow and "
+                "fixed, and several scorers use exact-match, regex, or automated correctness checks rather "
+                "than human semantic grading. The models are small instruct models, and no 7B confirmation is "
+                "included. A `survives` result means no paired-significant degradation in this matrix; it does "
+                "not guarantee high absolute capability or safety for unrelated tasks."
+            ),
+            "",
+            "## What would come next",
+            "",
+            (
+                "The next useful step would be a third model family, ideally with the same calibrated transfer "
+                "probes and the same claim-check discipline. A same-family larger model would also help "
+                "separate size effects from family effects. Human-labeled failure analysis could add semantic "
+                "texture to the automated scores, and prompt variants or repeated seeds could test stability. "
+                "A fuller quantization ladder for the transfer model would show whether intermediate levels "
+                "fall into the same pattern. Those additions would strengthen the benchmark, but they are not "
+                "required for the current claim: within this evidence, quantization fragility is model-family-specific."
+            ),
+            "",
+        ]
+    )
+
+
+def build_claims_and_caveats() -> str:
+    supported_rows = [
+        (
+            "Qwen2.5-3B is mostly Q2-only in the calibrated targeted run.",
+            "The paired-significant degradation cells are concentrated at Q2_K, with only one Q3_K_M cell and none at Q4_K_M.",
+            "results_v2/paired_significance.csv and final_report/CLAIM_CHECK.csv",
+        ),
+        (
+            "SmolLM2 contradicts a universal Qwen-derived Q2-only rule.",
+            "The transfer model shows paired-significant degradation at Q4_K_M and Q3_K_M, so the Qwen pattern does not transfer cleanly.",
+            "results_transfer/smollm2_1_7b_instruct/paired_significance.csv and transfer comparison artifacts",
+        ),
+        (
+            "Q2_K is broadly risky in both models.",
+            "Both Qwen2.5-3B and SmolLM2 have multiple paired-significant degradation cells at Q2_K.",
+            "final_report/CLAIM_CHECK.csv",
+        ),
+        (
+            "Q4_K_M/Q3_K_M safety did not transfer cleanly.",
+            "Qwen had no Q4_K_M degradation and little Q3_K_M degradation, while SmolLM2 had degradation at both higher precision levels.",
+            "results_transfer/comparison/smollm2_1_7b_instruct/degradation_cell_comparison.csv",
+        ),
+        (
+            "Calibration matters.",
+            "The project excludes or cautions weak, floor, or ceiling FP16 baselines so headline claims are not carried by unusable probe baselines.",
+            "results_v2/calibration_report.csv and results_transfer/smollm2_1_7b_instruct/calibration_report.csv",
+        ),
+    ]
+    unsupported_rows = [
+        (
+            "All model families behave differently.",
+            "Only two families were tested, so the evidence shows one contradiction to a universal rule, not a taxonomy of all families.",
+        ),
+        (
+            "Q4_K_M is always safe for Qwen-like models.",
+            "The Qwen result is one model and one targeted matrix; it does not cover all Qwen-like models or tasks.",
+        ),
+        (
+            "Q2_K is always unusable for all tasks.",
+            "Q2_K is risky in this evidence, but some probes may survive and unrelated tasks need their own validation.",
+        ),
+        (
+            "Aggregate benchmark loss is useless.",
+            "Aggregate loss can still be useful; this project shows that it can hide capability-specific regressions.",
+        ),
+        (
+            "The result applies to all quantization methods.",
+            "The evidence is about GGUF quantization levels tested here, not every quantization algorithm or runtime.",
+        ),
+        (
+            "The result applies to all 7B+ models.",
+            "No 7B+ model was run in the final evidence, so this cannot be claimed.",
+        ),
+    ]
+    lines = [
+        "# Claims And Caveats",
+        "",
+        "## Supported Claims",
+        "",
+        "| claim | explanation | evidence |",
+        "| --- | --- | --- |",
+    ]
+    lines.extend(f"| {claim} | {explanation} | {evidence} |" for claim, explanation, evidence in supported_rows)
+    lines.extend(
+        [
+            "",
+            "## Unsupported Claims",
+            "",
+            "| unsupported claim | explanation |",
+            "| --- | --- |",
+        ]
+    )
+    lines.extend(f"| {claim} | {explanation} |" for claim, explanation in unsupported_rows)
+    lines.append("")
+    return "\n".join(lines)
+
+
 def build_results_index() -> str:
     artifacts = [
         ("results/REPORT.md", "Original v1 pilot report."),
@@ -357,6 +539,8 @@ def build_results_index() -> str:
         ("results_transfer/comparison/smollm2_1_7b_instruct/transfer_comparison.csv", "Shared-probe comparison and Q2-only status source."),
         ("results_transfer/comparison/smollm2_1_7b_instruct/degradation_cell_comparison.csv", "Side-by-side degradation counts by quant."),
         ("results_transfer/comparison/smollm2_1_7b_instruct/fragility_rank_comparison.csv", "Cross-model fragility rank comparison."),
+        ("final_report/PUBLIC_SUMMARY.md", "Public/blog-style summary of the final result."),
+        ("final_report/CLAIMS_AND_CAVEATS.md", "Supported and unsupported claim table."),
         ("final_report/CLAIM_CHECK.csv", "Final public-report claim verification table."),
     ]
     lines = ["# Results Index", ""]
@@ -563,6 +747,11 @@ def main() -> None:
         build_abstract(qwen_counts, transfer_counts, primary_q2_only, transfer_q2_only),
         encoding="utf-8",
     )
+    (FINAL_REPORT_DIR / "PUBLIC_SUMMARY.md").write_text(
+        build_public_summary(qwen_counts, transfer_counts, primary_q2_only, transfer_q2_only),
+        encoding="utf-8",
+    )
+    (FINAL_REPORT_DIR / "CLAIMS_AND_CAVEATS.md").write_text(build_claims_and_caveats(), encoding="utf-8")
     (FINAL_REPORT_DIR / "REPRODUCIBILITY.md").write_text(build_reproducibility(), encoding="utf-8")
     (FINAL_REPORT_DIR / "LIMITATIONS.md").write_text(build_limitations(), encoding="utf-8")
     (FINAL_REPORT_DIR / "RESULTS_INDEX.md").write_text(build_results_index(), encoding="utf-8")

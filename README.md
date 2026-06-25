@@ -1,21 +1,47 @@
 # Quantization Autopsy
 
-This repo implements the project in `02-quantization-autopsy.md`: build a GGUF quantization ladder, freeze twelve narrow probes, evaluate each quant level deterministically, then produce capability-level degradation tables and plots.
+Quantization Autopsy is a paired, capability-level GGUF quantization fragility benchmark. It asks which narrow capability families degrade first as precision is reduced, and whether a death order found on one model family transfers to another.
 
-## Final result
+## Final Result
 
-The final two-model result is model-family-specific quantization fragility: Qwen2.5-3B showed mostly Q2_K-only degradation in the calibrated v2 targeted run, while SmolLM2 1.7B Instruct showed earlier paired-significant Q4_K_M/Q3_K_M degradation on some shared probes. The public synthesis lives at `final_report/FINAL_REPORT.md`.
+The final two-model result is model-family-specific quantization fragility. Qwen2.5-3B showed mostly Q2_K-only degradation in the calibrated v2 targeted run, while SmolLM2 1.7B Instruct showed earlier paired-significant Q4_K_M/Q3_K_M degradation on some shared probes. The practical deployment conclusion is that Q2_K is broadly risky in both tested models, but Q4_K_M/Q3_K_M safety did not transfer cleanly from Qwen2.5-3B to SmolLM2.
 
-Regenerate the final report:
+| model | Q4 degradations | Q3 degradations | Q2 degradations | conclusion |
+| --- | ---: | ---: | ---: | --- |
+| Qwen2.5-3B | 0 | 1 | 6 | mostly Q2-only |
+| SmolLM2 1.7B | 1 | 2 | 4 | earlier Q4/Q3 degradation |
+
+## Final Package
+
+- `final_report/FINAL_REPORT.md` - full reproducible research report.
+- `final_report/ABSTRACT.md` - concise abstract.
+- `final_report/PUBLIC_SUMMARY.md` - public/blog-style summary.
+- `final_report/CLAIMS_AND_CAVEATS.md` - supported and unsupported claims.
+- `final_report/REPRODUCIBILITY.md` - commands and artifact assumptions.
+- `final_report/LIMITATIONS.md` - methodological, scoring, model-selection, and deployment limits.
+- `final_report/RESULTS_INDEX.md` - source artifact map.
+- `final_report/CLAIM_CHECK.csv` - generated claim-check table for headline numerical claims.
+
+## What This Does Not Claim
+
+- It is not a universal law over all models.
+- It is not a full seven-level ladder for every model.
+- It is not human semantic grading.
+- It is not a guarantee for arbitrary deployment tasks.
+
+## Verify The Final Package
+
+Regenerate the final report package:
 
 ```powershell
 .\.venv\Scripts\python.exe src\write_final_report.py
 ```
 
-Check final-report claims:
+Check final-report claims and required release files:
 
 ```powershell
 .\.venv\Scripts\python.exe src\check_final_report_claims.py
+.\.venv\Scripts\python.exe src\verify_final_package.py
 ```
 
 ## Hardware Choice
