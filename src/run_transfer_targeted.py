@@ -23,9 +23,13 @@ def planned_probe_paths(probes: list[str], probes_dir: Path) -> list[Path]:
     return [iter_probe_paths(probe, probes_dir, probes)[0] for probe in probes]
 
 
-def print_matrix(model_key: str, quants: list[str], probe_paths: list[Path], raw_dir: Path) -> None:
+def print_matrix(model_key: str, quants: list[str], probe_paths: list[Path], results_dir: Path) -> None:
     cfg = get_model_config(model_key)
+    raw_dir = results_dir / "raw"
     print(f"transfer targeted sweep matrix: {cfg.model_key} ({cfg.display_name})")
+    print(f"output_dir: {results_dir}")
+    print("selected_quant_levels: " + ", ".join(quants))
+    print("selected_probes: " + ", ".join(path.stem for path in probe_paths))
     for quant in quants:
         try:
             gguf_path = expected_gguf_path(model_key, quant)
@@ -59,7 +63,7 @@ def main() -> None:
     results_dir = transfer_results_dir(args.results_root, args.model_key)
     raw_dir = results_dir / "raw"
 
-    print_matrix(args.model_key, quants, probe_paths, raw_dir)
+    print_matrix(args.model_key, quants, probe_paths, results_dir)
     if args.dry_run:
         return
 
