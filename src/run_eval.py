@@ -37,7 +37,7 @@ def probe_complete(probe_path: Path, quant: str, raw_dir: Path) -> bool:
 
 
 def probe_needs_loglik(probe_path: Path) -> bool:
-    return probe_path.stem in config.LOGLIK_PROBES
+    return any(item["type"] == "loglik" for item in load_jsonl(probe_path))
 
 
 def model_settings_for_probe(probe_path: Path, ctx_size: int, loglik_ctx_size: int) -> tuple[int, bool]:
@@ -90,35 +90,45 @@ def run_probe(model: QuantModel, probe_path: Path, quant: str, raw_dir: Path = c
             handle.flush()
 
 
-def iter_probe_paths(probe: str | None) -> list[Path]:
+def iter_probe_paths(probe: str | None, probes_dir: Path = config.PROBES_DIR, probe_names: list[str] | None = None) -> list[Path]:
     if probe:
-        path = config.PROBES_DIR / f"{probe}.jsonl"
+        path = probes_dir / f"{probe}.jsonl"
         if not path.exists():
             raise FileNotFoundError(path)
         return [path]
-    return [config.PROBES_DIR / f"{name}.jsonl" for name in config.PROBE_NAMES]
+    names = probe_names or [path.stem for path in sorted(probes_dir.glob("*.jsonl"))]
+    return [probes_dir / f"{name}.jsonl" for name in names]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--experiment", choices=["v1", "v2"], default="v1")
     parser.add_argument("--quant", choices=config.QUANT_LEVELS, required=True)
-    parser.add_argument("--probe", choices=config.PROBE_NAMES)
+    parser.add_argument("--probe")
     parser.add_argument("--model-name", default=config.MODEL_NAME)
     parser.add_argument("--ctx-size", type=int, default=config.CTX_SIZE)
     parser.add_argument("--loglik-ctx-size", type=int, default=config.LOGLIK_CTX_SIZE)
     parser.add_argument("--ngl", type=int, default=config.DEFAULT_N_GPU_LAYERS)
-    parser.add_argument("--raw-dir", type=Path, default=config.RAW_RESULTS_DIR)
+    parser.add_argument("--probes-dir", type=Path)
+    parser.add_argument("--results-dir", type=Path)
+    parser.add_argument("--raw-dir", type=Path)
     args = parser.parse_args()
+    experiment_paths = config.experiment_paths(
+        args.experiment,
+        probes_dir=args.probes_dir,
+        results_dir=args.results_dir,
+        raw_dir=args.raw_dir,
+    )
 
     gguf_path = config.model_path(args.quant, args.model_name)
     if not gguf_path.exists():
         raise FileNotFoundError(f"model file not found: {gguf_path}")
 
-    probe_paths = iter_probe_paths(args.probe)
-    pending = [path for path in probe_paths if not probe_complete(path, args.quant, args.raw_dir)]
+    probe_paths = iter_probe_paths(args.probe, experiment_paths["probes_dir"], experiment_paths["probe_names"])
+    pending = [path for path in probe_paths if not probe_complete(path, args.quant, experiment_paths["raw_dir"])]
     for path in probe_paths:
         if path not in pending:
-            print(f"skip complete {result_path(path, args.quant, args.raw_dir)}")
+            print(f"skip complete {result_path(path, args.quant, experiment_paths['raw_dir'])}")
     if not pending:
         return
 
@@ -126,11 +136,11 @@ def main() -> None:
     for probe_path in pending:
         grouped[model_settings_for_probe(probe_path, args.ctx_size, args.loglik_ctx_size)].append(probe_path)
 
-    for (ctx_size, logits_all), paths in grouped.items():
+    for (ctx_size, logits_all), grouped_paths in grouped.items():
         model = QuantModel(gguf_path, ctx_size=ctx_size, n_gpu_layers=args.ngl, logits_all=logits_all)
         try:
-            for probe_path in paths:
-                run_probe(model, probe_path, args.quant, raw_dir=args.raw_dir)
+            for probe_path in grouped_paths:
+                run_probe(model, probe_path, args.quant, raw_dir=experiment_paths["raw_dir"])
         finally:
             del model
             gc.collect()

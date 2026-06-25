@@ -22,17 +22,23 @@ def append_csv(path: Path, row: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--experiment", choices=["v1", "v2"], default="v1")
     parser.add_argument("--quant", choices=config.QUANT_LEVELS, action="append")
-    parser.add_argument("--probe", choices=config.PROBE_NAMES, action="append")
+    parser.add_argument("--probe", action="append")
+    parser.add_argument("--probes-dir", type=Path)
+    parser.add_argument("--results-dir", type=Path)
+    parser.add_argument("--raw-dir", type=Path)
     parser.add_argument("--ngl", type=int, default=config.DEFAULT_N_GPU_LAYERS)
     parser.add_argument("--ctx-size", type=int, default=config.CTX_SIZE)
     parser.add_argument("--loglik-ctx-size", type=int, default=config.LOGLIK_CTX_SIZE)
     args = parser.parse_args()
+    paths = config.experiment_paths(args.experiment, probes_dir=args.probes_dir, results_dir=args.results_dir, raw_dir=args.raw_dir)
 
     quants = args.quant or config.QUANT_LEVELS
-    probes = args.probe or config.PROBE_NAMES
-    log_path = config.RESULTS_DIR / "sweep.log"
-    times_path = config.RESULTS_DIR / "sweep_times.csv"
+    probes = args.probe or paths["probe_names"]
+    log_path = paths["results_dir"] / "sweep.log"
+    times_path = paths["results_dir"] / "sweep_times.csv"
+    paths["results_dir"].mkdir(parents=True, exist_ok=True)
 
     for quant in quants:
         for probe in probes:
@@ -40,10 +46,16 @@ def main() -> None:
                 sys.executable,
                 "-m",
                 "src.run_eval",
+                "--experiment",
+                args.experiment,
                 "--quant",
                 quant,
                 "--probe",
                 probe,
+                "--probes-dir",
+                str(paths["probes_dir"]),
+                "--raw-dir",
+                str(paths["raw_dir"]),
                 "--ngl",
                 str(args.ngl),
                 "--ctx-size",

@@ -76,6 +76,8 @@ def write_failure_samples(
     n: int,
     raw_dir: Path,
     out_path: Path,
+    probes_dir: Path = config.PROBES_DIR,
+    include_label_scaffold: bool = True,
 ) -> Path:
     if quant == "fp16":
         raise ValueError("quant must be a non-FP16 level")
@@ -83,7 +85,10 @@ def write_failure_samples(
         raise ValueError(f"mode must be one of {sorted(MODES)}")
     fp16_rows = load_raw_map(raw_dir, probe, "fp16")
     quant_rows = load_raw_map(raw_dir, probe, quant)
-    probe_items = load_probe_map(probe)
+    path = probes_dir / f"{probe}.jsonl"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    probe_items = {row["id"]: row for row in load_jsonl(path)}
 
     ids = [item_id for item_id in sorted(fp16_rows) if item_id in quant_rows and matches_mode(fp16_rows[item_id], quant_rows[item_id], mode)]
     selected = ids[:n]
@@ -109,6 +114,15 @@ def write_failure_samples(
                 "",
             ]
         )
+        if include_label_scaffold:
+            lines.extend(
+                [
+                    "failure_type:",
+                    "suggested_failure_types: real_capability_failure, formatting_failure, scoring_too_strict, ambiguous_gold, prompt_misfire, sandbox_or_extraction_issue, other",
+                    "notes:",
+                    "",
+                ]
+            )
         choices = _format_choices(item)
         if choices:
             lines.extend([choices, ""])
@@ -140,21 +154,32 @@ def write_failure_samples(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--probe", choices=config.PROBE_NAMES, required=True)
+    parser.add_argument("--experiment", choices=["v1", "v2"], default="v1")
+    parser.add_argument("--probe", required=True)
     parser.add_argument("--quant", choices=config.QUANT_LEVELS[1:], required=True)
     parser.add_argument("--n", type=int, default=25)
     parser.add_argument("--mode", choices=sorted(MODES), required=True)
     parser.add_argument("--raw-dir", type=Path, default=config.RAW_RESULTS_DIR)
+    parser.add_argument("--probes-dir", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
-    out_path = args.out or audit.AUDIT_DIR / "failure_samples" / f"{args.probe}__{args.quant}__{args.mode}.md"
+    paths = config.experiment_paths(args.experiment, probes_dir=args.probes_dir, raw_dir=args.raw_dir if args.raw_dir != config.RAW_RESULTS_DIR else None)
+    raw_dir = args.raw_dir if args.raw_dir != config.RAW_RESULTS_DIR else paths["raw_dir"]
+    probes_dir = args.probes_dir or paths["probes_dir"]
+    if args.out:
+        out_path = args.out
+    elif args.experiment == "v1":
+        out_path = audit.AUDIT_DIR / "failure_samples" / f"{args.probe}__{args.quant}__{args.mode}.md"
+    else:
+        out_path = config.RESULTS_V2_DIR / "failure_samples" / f"{args.probe}__{args.quant}__{args.mode}.md"
     path = write_failure_samples(
         probe=args.probe,
         quant=args.quant,
         mode=args.mode,
         n=args.n,
-        raw_dir=args.raw_dir,
+        raw_dir=raw_dir,
+        probes_dir=probes_dir,
         out_path=out_path,
     )
     print(f"wrote {path}")

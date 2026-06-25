@@ -47,7 +47,20 @@ Probes:
 - `needle_depth_stress`
 - `blimp_grammar` or `winogrande`
 
-Store prompts in `probes_v2_calibrated/`. Do not overwrite `probes/`.
+Store prompts in `probes_v2_calibrated/`. Do not overwrite `probes/`. The implemented scaffold writes:
+
+- `arithmetic_easy`
+- `arithmetic_multistep`
+- `char_reverse`
+- `char_count`
+- `translation_ende_alias`
+- `trivia_alias_checked`
+- `needle_depth_stress`
+- `instruction_format_strict`
+- `code_humaneval`
+- `blimp_grammar`
+
+Raw v2 model outputs go to `results_v2/raw/`; analysis outputs go to `results_v2/`.
 
 ## Acceptance Criteria For Full V2 Expansion
 

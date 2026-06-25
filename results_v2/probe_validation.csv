@@ -1,0 +1,11 @@
+probe,path,n,schema_ok,errors
+arithmetic_easy,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\arithmetic_easy.jsonl,100,True,
+arithmetic_multistep,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\arithmetic_multistep.jsonl,100,True,
+char_reverse,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\char_reverse.jsonl,100,True,
+char_count,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\char_count.jsonl,100,True,
+translation_ende_alias,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\translation_ende_alias.jsonl,100,True,
+trivia_alias_checked,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\trivia_alias_checked.jsonl,100,True,
+needle_depth_stress,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\needle_depth_stress.jsonl,100,True,
+instruction_format_strict,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\instruction_format_strict.jsonl,100,True,
+code_humaneval,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\code_humaneval.jsonl,100,True,
+blimp_grammar,C:\Users\Block\Documents\Codex\2026-06-16\files-mentioned-by-the-user-02\work\quantization-autopsy\probes_v2_calibrated\blimp_grammar.jsonl,100,True,

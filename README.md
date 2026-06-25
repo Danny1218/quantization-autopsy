@@ -138,6 +138,37 @@ Primary audit outputs:
 
 The v2 calibrated follow-up plan lives in `docs/V2_PLAN.md`.
 
+## V2 calibrated probes
+
+Build and validate the calibrated v2 prompt suite without running a model:
+
+```powershell
+.\.venv\Scripts\python.exe src\build_probes_v2.py
+.\.venv\Scripts\python.exe src\validate_probes_v2.py
+.\.venv\Scripts\python.exe src\run_v2_targeted.py --dry-run
+```
+
+Run FP16 calibration first. This writes v2 raw files under `results_v2\raw\` and a baseline report to `results_v2\calibration_fp16.csv`:
+
+```powershell
+.\.venv\Scripts\python.exe src\calibrate_v2.py --quant fp16
+```
+
+After the FP16 calibration report says the probe set is usable enough to continue, run the targeted v2 sweep:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_v2_targeted.py
+.\.venv\Scripts\python.exe src\analyze_v2.py
+.\.venv\Scripts\python.exe src\write_report_v2.py
+.\.venv\Scripts\python.exe src\decide_next_phase.py
+```
+
+To inspect v2 paired failures after a sweep:
+
+```powershell
+.\.venv\Scripts\python.exe src\sample_failures.py --experiment v2 --probe arithmetic_easy --quant q4_k_m --mode fp16_correct_quant_wrong --n 25
+```
+
 Expected outputs:
 
 - `results/summary.csv`

@@ -9,6 +9,11 @@ hf_cache/
 models/
 results/raw/
 results/raw3b/
+results_v2/raw/
+results_v2/sweep.log
+results_v2/sweep_stdout.log
+results_v2/sweep_stderr.log
+results_v2/sweep_times.csv
 results/backups/
 tools/llama.cpp/
 tools/llama.cpp-src/
