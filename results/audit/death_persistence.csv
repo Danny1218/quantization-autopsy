@@ -1,0 +1,13 @@
+probe,first_ci_death_quant,first_paired_degradation_quant,first_retention_below_80_quant,persistent_ci_death_quant,persistent_paired_death_quant,monotonicity_violations,interpretation_flag
+arithmetic,q4_k_m,q4_k_m,q8_0,survives,survives,3,non_monotonic
+trivia_recall,q2_k,q2_k,q2_k,q2_k,q2_k,0,clean_degradation
+multihop,survives,survives,survives,survives,survives,3,survives
+code_humaneval,q2_k,q2_k,q2_k,q2_k,q2_k,2,non_monotonic
+instruction_format,survives,q2_k,q2_k,survives,q2_k,3,non_monotonic
+logical_deduction,survives,survives,survives,survives,survives,2,survives
+winogrande,survives,survives,survives,survives,survives,3,survives
+blimp_grammar,survives,survives,survives,survives,survives,1,survives
+needle_haystack,q2_k,q2_k,q2_k,q2_k,q2_k,1,ceiling_fp16_baseline
+char_manipulation,survives,survives,q4_k_m,survives,survives,3,non_monotonic
+translation_ende,q2_k,q2_k,q2_k,q2_k,q2_k,0,clean_degradation
+mmlu_subset,survives,survives,survives,survives,survives,1,survives

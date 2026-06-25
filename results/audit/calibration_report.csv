@@ -1,0 +1,13 @@
+probe,fp16_accuracy,fp16_ci_low,fp16_ci_high,baseline_class,zero_width_ci,interpretability_note
+arithmetic,0.12,0.06,0.19,weak_baseline,False,FP16 is weak; treat absolute failures as task/model difficulty.
+trivia_recall,0.25,0.17,0.34,usable,False,FP16 baseline is usable for degradation analysis.
+multihop,0.5,0.4,0.6,usable,False,FP16 baseline is usable for degradation analysis.
+code_humaneval,0.75,0.66,0.83,usable,False,FP16 baseline is usable for degradation analysis.
+instruction_format,0.51,0.41,0.61,usable,False,FP16 baseline is usable for degradation analysis.
+logical_deduction,0.36,0.27,0.45,usable,False,FP16 baseline is usable for degradation analysis.
+winogrande,0.72,0.63,0.81,usable,False,FP16 baseline is usable for degradation analysis.
+blimp_grammar,0.94,0.89,0.98,usable,False,FP16 baseline is usable for degradation analysis.
+needle_haystack,1.0,1.0,1.0,ceiling,True,FP16 is at/near ceiling; useful mainly for catastrophic failure checks. Bootstrap CI has zero width.
+char_manipulation,0.16,0.09,0.24,weak_baseline,False,FP16 is weak; treat absolute failures as task/model difficulty.
+translation_ende,0.41,0.32,0.51,usable,False,FP16 baseline is usable for degradation analysis.
+mmlu_subset,0.43,0.34,0.53,usable,False,FP16 baseline is usable for degradation analysis.

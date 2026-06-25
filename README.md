@@ -114,6 +114,30 @@ python -m src.analyze
 python -m src.verify_report_claims
 ```
 
+## V1 audit
+
+The audit layer reads the frozen v1 artifacts and writes new outputs under `results/audit/` and `results/plots/audit/`. It does not overwrite `probes/`, `results/raw/`, or the original v1 report.
+
+```powershell
+python src\run_audit.py
+python src\validate_audit.py
+python src\sample_failures.py --probe arithmetic --quant q4_k_m --mode fp16_correct_quant_wrong --n 25
+```
+
+Primary audit outputs:
+
+- `results/REPORT_v1_AUDIT.md`
+- `results/audit/paired_flip_table.csv`
+- `results/audit/paired_significance.csv`
+- `results/audit/death_persistence.csv`
+- `results/audit/calibration_report.csv`
+- `results/plots/audit/paired_net_loss_heatmap.png`
+- `results/plots/audit/retention_among_fp16_correct_overlay.png`
+- `results/plots/audit/baseline_calibration_bar.png`
+- `results/plots/audit/death_persistence_comparison.png`
+
+The v2 calibrated follow-up plan lives in `docs/V2_PLAN.md`.
+
 Expected outputs:
 
 - `results/summary.csv`
